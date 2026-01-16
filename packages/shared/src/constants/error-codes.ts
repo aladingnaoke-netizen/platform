@@ -1,0 +1,81 @@
+// API 错误代码定义
+export enum ErrorCode {
+  // 认证与授权 (1000-1099)
+  UNAUTHORIZED = 'AUTH_1001',
+  INVALID_TOKEN = 'AUTH_1002',
+  TOKEN_EXPIRED = 'AUTH_1003',
+  INVALID_CREDENTIALS = 'AUTH_1004',
+  EMAIL_ALREADY_EXISTS = 'AUTH_1005',
+  USERNAME_ALREADY_EXISTS = 'AUTH_1006',
+  FORBIDDEN = 'AUTH_1007',
+
+  // 商品相关 (2000-2099)
+  PRODUCT_NOT_FOUND = 'PRODUCT_2001',
+  LISTING_NOT_FOUND = 'LISTING_2002',
+  LISTING_ALREADY_SOLD = 'LISTING_2003',
+  INVALID_LISTING_STATUS = 'LISTING_2004',
+  INSUFFICIENT_STOCK = 'LISTING_2005',
+
+  // 订单相关 (3000-3099)
+  ORDER_NOT_FOUND = 'ORDER_3001',
+  CART_ITEM_NOT_FOUND = 'ORDER_3002',
+  INVALID_ORDER_STATUS = 'ORDER_3003',
+  PAYMENT_FAILED = 'ORDER_3004',
+  PAYMENT_CANCELLED = 'ORDER_3005',
+
+  // 文件上传 (4000-4099)
+  INVALID_FILE_TYPE = 'FILE_4001',
+  FILE_TOO_LARGE = 'FILE_4002',
+  UPLOAD_FAILED = 'FILE_4003',
+
+  // 验证 (5000-5099)
+  VALIDATION_ERROR = 'VALID_5001',
+  INVALID_INPUT = 'VALID_5002',
+  MISSING_REQUIRED_FIELD = 'VALID_5003',
+
+  // 速率限制 (6000-6099)
+  RATE_LIMIT_EXCEEDED = 'RATE_6001',
+  TOO_MANY_REQUESTS = 'RATE_6002',
+
+  // 服务器错误 (9000-9999)
+  INTERNAL_SERVER_ERROR = 'SERVER_9001',
+  DATABASE_ERROR = 'SERVER_9002',
+  EXTERNAL_SERVICE_ERROR = 'SERVER_9003'
+}
+
+export const ERROR_MESSAGES: Record<ErrorCode, string> = {
+  [ErrorCode.UNAUTHORIZED]: '未授权访问',
+  [ErrorCode.INVALID_TOKEN]: '无效的令牌',
+  [ErrorCode.TOKEN_EXPIRED]: '令牌已过期',
+  [ErrorCode.INVALID_CREDENTIALS]: '邮箱或密码错误',
+  [ErrorCode.EMAIL_ALREADY_EXISTS]: '该邮箱已被注册',
+  [ErrorCode.USERNAME_ALREADY_EXISTS]: '该用户名已被使用',
+  [ErrorCode.FORBIDDEN]: '权限不足',
+
+  [ErrorCode.PRODUCT_NOT_FOUND]: '商品不存在',
+  [ErrorCode.LISTING_NOT_FOUND]: '商品列表不存在',
+  [ErrorCode.LISTING_ALREADY_SOLD]: '该商品已售出',
+  [ErrorCode.INVALID_LISTING_STATUS]: '商品状态无效',
+  [ErrorCode.INSUFFICIENT_STOCK]: '库存不足',
+
+  [ErrorCode.ORDER_NOT_FOUND]: '订单不存在',
+  [ErrorCode.CART_ITEM_NOT_FOUND]: '购物车商品不存在',
+  [ErrorCode.INVALID_ORDER_STATUS]: '订单状态无效',
+  [ErrorCode.PAYMENT_FAILED]: '支付失败',
+  [ErrorCode.PAYMENT_CANCELLED]: '支付已取消',
+
+  [ErrorCode.INVALID_FILE_TYPE]: '不支持的文件类型',
+  [ErrorCode.FILE_TOO_LARGE]: '文件大小超出限制',
+  [ErrorCode.UPLOAD_FAILED]: '文件上传失败',
+
+  [ErrorCode.VALIDATION_ERROR]: '数据验证失败',
+  [ErrorCode.INVALID_INPUT]: '输入数据无效',
+  [ErrorCode.MISSING_REQUIRED_FIELD]: '缺少必填字段',
+
+  [ErrorCode.RATE_LIMIT_EXCEEDED]: '超出速率限制',
+  [ErrorCode.TOO_MANY_REQUESTS]: '请求过于频繁，请稍后再试',
+
+  [ErrorCode.INTERNAL_SERVER_ERROR]: '服务器内部错误',
+  [ErrorCode.DATABASE_ERROR]: '数据库错误',
+  [ErrorCode.EXTERNAL_SERVICE_ERROR]: '外部服务错误'
+};

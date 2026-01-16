@@ -1,0 +1,33 @@
+{
+  "name": "collecthub",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter \"@collecthub/web\" dev",
+    "dev:api": "pnpm --filter \"@collecthub/api\" start:dev",
+    "dev:web": "PORT=5000 pnpm --filter \"@collecthub/web\" dev",
+    "dev:admin": "pnpm --filter \"@collecthub/admin\" dev",
+    "dev:mobile": "pnpm --filter \"@collecthub/mobile\" dev",
+    "build": "pnpm -r --filter \"./apps/**\" build && pnpm -r --filter \"./services/**\" build",
+    "build:web": "pnpm --filter \"@collecthub/web\" build",
+    "build:api": "pnpm --filter \"@collecthub/api\" build",
+    "start:api": "pnpm --filter \"@collecthub/api\" start:prod",
+    "start:web": "PORT=5000 pnpm --filter \"@collecthub/web\" start",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "clean": "pnpm -r clean",
+    "docker:up": "docker-compose -f infra/docker-compose.yml up -d",
+    "docker:down": "docker-compose -f infra/docker-compose.yml down",
+    "db:migrate": "pnpm --filter \"@collecthub/api\" prisma:migrate",
+    "db:seed": "pnpm --filter \"@collecthub/api\" prisma:seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "prettier": "^3.2.0",
+    "eslint": "^8.56.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}

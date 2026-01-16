@@ -1,0 +1,286 @@
+// ==================== Prisma Schema for CollectHub (SQLite for Development) ====================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== 用户与认证 ====================
+
+// UserRole: ANONYMOUS, BUYER, SELLER, ADMIN, MODERATOR, SUPER_ADMIN
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  username      String   @unique
+  password      String
+  role          String   @default("BUYER")
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  profile       Profile?
+  listings      Listing[]
+  cartItems     CartItem[]
+  orders        Order[]
+  notifications Notification[]
+  savedSearches SavedSearch[]
+  adminActions  AdminAction[]  @relation("AdminActions")
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model Profile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName      String
+  avatarUrl        String?
+  bio              String?
+  location         String?
+  sellerRating     Float    @default(0)
+  sellerReviewCount Int     @default(0)
+  isVerified       Boolean  @default(false)
+  banned           Boolean  @default(false)
+  banReason       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("profiles")
+}
+
+// ==================== 商品与上架 ====================
+
+// Category: SPORTS_CARDS, JERSEYS, POKEMON_CARDS, MEMORABILIA, OTHER
+// GradingCompany: PSA, BGS, SGC, CGC, RAW
+
+model Product {
+  id              String   @id @default(uuid())
+  title           String
+  description     String
+  category        String
+  year            Int?
+  player          String?
+  team            String?
+  variant         String?
+  gradingCompany  String?
+  grade           Float?
+  images          ImageAsset[]
+  listings        Listing[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("products")
+}
+
+model ImageAsset {
+  id            String   @id @default(uuid())
+  url           String
+  thumbnailUrl  String
+  width         Int
+  height        Int
+  size          Int
+  mimeType      String
+  order         Int
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@map("image_assets")
+}
+
+// ListingStatus: DRAFT, PENDING_APPROVAL, ACTIVE, SOLD, CANCELLED, REJECTED
+
+model Listing {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sellerId    String
+  seller      User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  price       Float
+  currency    String   @default("USD")
+  quantity    Int      @default(1)
+  status      String   @default("DRAFT")
+  views       Int      @default(0)
+  soldCount   Int      @default(0)
+  expiresAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+
+  @@index([sellerId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([price])
+  @@map("listings")
+}
+
+// ==================== 购物车与订单 ====================
+
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, listingId])
+  @@index([userId])
+  @@map("cart_items")
+}
+
+// OrderStatus: CREATED, PAID, PROCESSING, SHIPPED, DELIVERED, COMPLETED, CANCELLED, REFUNDED
+
+model Order {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items            OrderItem[]
+  subtotal         Float
+  tax              Float    @default(0)
+  shipping         Float    @default(0)
+  total            Float
+  currency         String   @default("USD")
+  status           String   @default("CREATED")
+  paymentId        String?
+  paymentProvider  String   @default("stripe")
+  shippingAddress  String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  payment          Payment?
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id               String    @id @default(uuid())
+  orderId          String
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  listingId        String
+  listing          Listing?  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingSnapshot  String
+  quantity         Int
+  price            Float
+
+  @@map("order_items")
+}
+
+// ==================== 支付 ====================
+
+model Payment {
+  id                String   @id @default(uuid())
+  orderId           String   @unique
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String
+  providerPaymentId String   @unique
+  amount            Float
+  currency          String
+  status            String   @default("pending")
+  metadata          String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  refunds           Refund[]
+
+  @@index([providerPaymentId])
+  @@map("payments")
+}
+
+model Refund {
+  id         String   @id @default(uuid())
+  paymentId  String
+  payment    Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amount     Float
+  reason     String
+  status     String   @default("pending")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("refunds")
+}
+
+// ==================== 搜索与筛选 ====================
+
+model SavedSearch {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  filters   String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("saved_searches")
+}
+
+// ==================== 通知 ====================
+
+// NotificationType: ORDER_CREATED, ORDER_PAID, ORDER_SHIPPED, ORDER_DELIVERED, ORDER_CANCELLED,
+//                 LISTING_APPROVED, LISTING_REJECTED, LISTING_SOLD, SAVED_SEARCH_MATCH, SYSTEM_ANNOUNCEMENT
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  data      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+  @@map("notifications")
+}
+
+// ==================== 管理后台 ====================
+
+model AdminAction {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      User     @relation("AdminActions", fields: [adminId], references: [id], onDelete: Cascade)
+  actionType String
+  targetType String
+  targetId   String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([adminId])
+  @@index([targetId])
+  @@map("admin_actions")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  resource  String
+  resourceId String
+  ipAddress String
+  userAgent String
+  metadata  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([resource])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

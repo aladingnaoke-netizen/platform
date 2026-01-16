@@ -1,0 +1,101 @@
+version: '3.9'
+
+services:
+  # PostgreSQL 数据库
+  postgres:
+    image: postgres:15-alpine
+    container_name: collecthub-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: collecthub
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - collecthub-network
+
+  # Redis 缓存
+  redis:
+    image: redis:7-alpine
+    container_name: collecthub-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - collecthub-network
+
+  # 后端 API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: collecthub-api
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/collecthub?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      NODE_ENV: production
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    networks:
+      - collecthub-network
+
+  # Web 前端
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: collecthub-web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+    ports:
+      - "5000:3000"
+    depends_on:
+      - api
+    networks:
+      - collecthub-network
+
+  # 管理后台
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+    container_name: collecthub-admin
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+    ports:
+      - "5001:3000"
+    depends_on:
+      - api
+    networks:
+      - collecthub-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  collecthub-network:
+    driver: bridge
